@@ -25,6 +25,17 @@ jobs:
           node-version: 22
       - name: Worker unit tests
         run: node --test worker/test/*.test.mjs
+      - name: Worker bundles (dry-run deploy)
+        working-directory: worker
+        run: |
+          npm ci
+          npx wrangler deploy --dry-run --outdir dist
+      - name: Offline demo builds
+        working-directory: offline
+        run: |
+          npm ci
+          npm run build
+          test -s dist/ITU-MTAL-Tanitim.zip
 
   deploy:
     if: github.event_name != 'pull_request'
