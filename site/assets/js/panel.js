@@ -1160,6 +1160,7 @@ function renderCalendar() {
         <button class="icon-btn" type="button" id="m-prev" aria-label="Önceki ay" style="border:1.5px solid var(--line)">${icon('chevron-left')}</button>
         <button class="icon-btn" type="button" id="m-next" aria-label="Sonraki ay" style="border:1.5px solid var(--line)">${icon('chevron-right')}</button>
         <button class="btn btn--sm" type="button" id="m-today">Bugün</button>
+        <button class="btn btn--sm" type="button" id="ics" title="Yaklaşan onaylı ziyaretleri telefonunuzun ya da bilgisayarınızın takvimine ekleyin.">${icon('download')}Takvime ekle (.ics)</button>
       </div>
     </div>
     <div class="cal-layout">
@@ -1177,6 +1178,7 @@ function renderCalendar() {
 
   $('#m-prev').addEventListener('click', () => shiftMonth(-1));
   $('#m-next').addEventListener('click', () => shiftMonth(1));
+  $('#ics').addEventListener('click', downloadICS);
   $('#m-today').addEventListener('click', () => { const t = parseISO(S.today); S.month = { y: t.y, m: t.m }; S.selDay = S.today; renderCalendar(); });
   $$('.mday').forEach((b) => b.addEventListener('click', () => {
     S.selDay = b.dataset.day;
@@ -1344,6 +1346,38 @@ function renderVisits() {
       toast(err.message, { type: 'bad' });
     }
   }));
+}
+
+/**
+ * Upcoming approved visits as an .ics file for Google / Apple / Outlook calendars. Holds no personal data:
+ * the calendar would keep it past the KVKK retention period. Importing again updates the same events (UID).
+ */
+function downloadICS() {
+  const visits = S.apps.filter((a) => a.status === 'approved' && a.visit_date >= S.today && a.visit_time)
+    .sort((p, q) => `${p.visit_date} ${p.visit_time}`.localeCompare(`${q.visit_date} ${q.visit_time}`));
+  if (!visits.length) { toast('Yaklaşan onaylı ziyaret yok.', { type: 'bad' }); return; }
+  // Türkiye is UTC+3 all year, so local time converts to UTC without a VTIMEZONE block.
+  const utc = (date, time, plusMin = 0) => new Date(Date.parse(`${date}T${time}:00+03:00`) + plusMin * 60000)
+    .toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const text = (v) => String(v).replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
+  const stamp = utc(new Date().toISOString().slice(0, 10), new Date(Date.now() + 3 * 3600000).toISOString().slice(11, 16));
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ITU MTAL//Tanitim ziyaretleri//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:İTÜ MTAL tanıtım ziyaretleri'];
+  for (const a of visits) {
+    lines.push('BEGIN:VEVENT', `UID:${a.code}@itumtal-ziyaret`, `DTSTAMP:${stamp}`,
+      `DTSTART:${utc(a.visit_date, a.visit_time)}`, `DTEND:${utc(a.visit_date, a.visit_time, 90)}`,
+      `SUMMARY:${text(`Tanıtım ziyareti: ${a.school_name} (${a.student_count} öğrenci)`)}`,
+      `DESCRIPTION:${text(`${a.district} · Kod ${a.code}${a.confirm_status === 'confirmed' ? ' · Teyitli' : ''}. Öğretmen ve iletişim bilgileri panelde.`)}`,
+      'LOCATION:İTÜ Mesleki ve Teknik Anadolu Lisesi\\, Etiler', 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `itumtal-ziyaretler-${S.today}.ics`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  toast(`${visits.length} ziyaret takvim dosyasına yazıldı.`);
 }
 
 /** "Teacher · phone" for lists, or a note once the personal data is erased. */
