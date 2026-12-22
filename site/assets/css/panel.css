@@ -255,7 +255,7 @@ body.panel { background: var(--paper); min-height: 100svh; }
   -webkit-tap-highlight-color: transparent;
   transition: background-color .12s;
 }
-.mday--other { background: #faf9f6; color: #a3a8b5; }
+.mday--other { background: #faf9f6; color: #666c7d; } /* other month: muted but 4.5:1 */
 .mday--off { background: var(--paper); }
 .mday--closed { background: repeating-linear-gradient(135deg, #fff 0 7px, var(--paper) 7px 14px); }
 .mday.is-today .mday__n { background: var(--ink); color: #fff; }

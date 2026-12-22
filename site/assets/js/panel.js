@@ -63,7 +63,7 @@ async function boot() {
 function renderLogin(message = '') {
   document.title = 'Giriş · Rehberlik Paneli · İTÜ MTAL';
   app.innerHTML = `
-    <div class="login">
+    <main class="login">
       <div class="login__art" aria-hidden="true">
         <img src="${asset('assets/img/avlu-1200.webp')}" alt="">
         <div class="login__quote"><b>Tanıtım ziyaretleri paneli</b><span>İTÜ Mesleki ve Teknik Anadolu Lisesi · Rehberlik servisi</span></div>
@@ -93,7 +93,7 @@ function renderLogin(message = '') {
           <p class="login__foot"><a href="../">← Siteye dön</a></p>
         </div>
       </div>
-    </div>`;
+    </main>`;
   const form = $('#login');
   const human = bindTurnstile($('#turnstile'));
   $('#username').focus();
@@ -144,7 +144,7 @@ function enter() {
 function renderForcedPassword() {
   document.title = 'Şifrenizi değiştirin · Rehberlik Paneli · İTÜ MTAL';
   app.innerHTML = `
-    <div class="login">
+    <main class="login">
       <div class="login__art" aria-hidden="true">
         <img src="${asset('assets/img/avlu-1200.webp')}" alt="">
         <div class="login__quote"><b>Tanıtım ziyaretleri paneli</b><span>İTÜ Mesleki ve Teknik Anadolu Lisesi · Rehberlik servisi</span></div>
@@ -174,7 +174,7 @@ function renderForcedPassword() {
           <p class="login__foot"><button class="btn btn--sm btn--ghost" type="button" id="fp-logout">Çıkış yap</button></p>
         </div>
       </div>
-    </div>`;
+    </main>`;
   const form = $('#first-pw');
   const errBox = $('#first-pw-error');
   const fail = (msg) => { errBox.hidden = false; errBox.querySelector('span').textContent = msg; };
@@ -231,7 +231,7 @@ function renderShell() {
   const brand = `<a class="brand" href="#/basvurular"><img src="${asset('assets/img/logo.webp')}" alt="" width="40" height="40"><span class="brand__text"><span class="brand__name">İTÜ MTAL</span><span class="brand__sub">Rehberlik paneli</span></span></a>`;
   app.innerHTML = `
     <div class="shell" id="shell">
-      <aside class="sidebar">
+      <aside class="sidebar" aria-label="Panel kenar çubuğu">
         ${brand}
         <nav class="sidenav" aria-label="Panel menüsü">
           ${NAV.map((n) => `<a href="#/${n.id}" data-nav="${n.id}">${icon(n.icon)}${n.label}${n.id === 'basvurular' ? '<span class="count-badge" data-pending></span>' : ''}</a>`).join('')}
@@ -252,7 +252,7 @@ function renderShell() {
       </nav>
     </div>
     <div class="scrim" id="scrim" hidden></div>
-    <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden></aside>`;
+    <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden></div>`;
   $$('[data-logout]').forEach((b) => b.addEventListener('click', logout));
   $('#scrim').addEventListener('click', closeDrawer);
 }
@@ -467,14 +467,14 @@ function renderList() {
     box.innerHTML = `<div class="list"><div class="empty">${icon('inbox')}<b>${msg}</b>${S.filter === 'pending' && !S.q ? 'Yeni başvurular geldiğinde burada görünür.' : ''}</div></div>`;
     return;
   }
-  box.innerHTML = `<div class="list" role="list">
+  box.innerHTML = `<div class="list">
     <div class="row row--head" aria-hidden="true"><span>Okul</span><span class="col-teacher">Öğretmen</span><span>Öğr.</span><span>${S.filter === 'approved' ? 'Ziyaret' : 'Tercih / ziyaret'}</span><span class="col-time">Başvuru</span><span>Durum</span></div>
     ${list.map((a) => {
       const past = a.status === 'approved' && a.visit_date < S.today;
       const dates = a.status === 'approved'
         ? `<span class="when">${icon('calendar')}${shortDate(a.visit_date)} · ${esc(a.visit_time)}</span>`
         : a.preferred_dates.map((d, i) => `<span>${i + 1}. <b>${shortDate(d)}</b></span>`).join('<br>');
-      return `<button type="button" class="row${past ? ' is-past' : ''}${S.openId === a.id ? ' is-active' : ''}" role="listitem" data-id="${a.id}">
+      return `<button type="button" class="row${past ? ' is-past' : ''}${S.openId === a.id ? ' is-active' : ''}" data-id="${a.id}">
         <span class="col-main cell-main"><b>${esc(a.school_name)}</b><small>${esc(a.district)} · <span class="mono">${esc(a.code)}</span></small></span>
         <span class="col-teacher">${a.erased_at ? '<span class="cell-sub">Kişisel veriler silindi</span>' : `<span class="cell-sub" style="color:var(--ink);font-weight:600">${esc(a.teacher_name)}</span><span class="cell-sub">${esc(fmtPhone(a.phone))}</span>`}</span>
         <span class="col-n cell-n">${a.student_count}</span>
@@ -1173,7 +1173,7 @@ function renderCalendar() {
           <span>Günlük kontenjan: <b>${cap}</b></span>
         </div>
       </div>
-      <aside class="daypanel box" id="daypanel" aria-live="polite"></aside>
+      <section class="daypanel box" id="daypanel" aria-live="polite" aria-label="Seçilen gün"></section>
     </div>`;
 
   $('#m-prev').addEventListener('click', () => shiftMonth(-1));

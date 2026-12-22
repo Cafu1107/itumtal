@@ -413,8 +413,9 @@
 .day__n { font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .day__left { font-size: .75rem; font-weight: 600; color: var(--ok); font-variant-numeric: tabular-nums; }
 .day--low .day__left { color: var(--warn); }
-.day--off { background: transparent; border-color: transparent; cursor: default; color: #a3a8b5; }
-.day--off .day__left { color: #a3a8b5; font-weight: 500; }
+.day--off { background: transparent; border-color: transparent; cursor: default; color: #666c7d; } /* 4.6:1 on paper: inactive, still readable */
+.day--off .day__n { font-weight: 400; }
+.day--off .day__left { color: #666c7d; font-weight: 500; }
 .day--full { background: repeating-linear-gradient(135deg, var(--paper) 0 6px, var(--paper-2) 6px 12px); cursor: not-allowed; }
 .day--full .day__left { color: var(--ink-3); }
 .day--blank { visibility: hidden; }
