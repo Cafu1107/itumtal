@@ -716,7 +716,7 @@ async function exportCSV(env) {
     { label: 'Teyit', get: (r) => (r.confirm_status === 'confirmed' ? `Teyit edildi (${r.confirmed_by})` : '') },
     { label: 'Katılım', get: (r) => ({ came: 'Geldi', no_show: 'Gelmedi' }[r.attendance] || '') },
     { label: 'Başvuru zamanı', get: (r) => r.created_at },
-    { label: 'IP', get: (r) => r.ip || '' },
+    // No IP column: the address is kept only to stop abuse (KVKK text) and is visible in the panel.
   ]);
   return new Response(csv, {
     headers: {
