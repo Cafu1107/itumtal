@@ -509,6 +509,7 @@ function messageTemplates(a) {
 }
 
 function messageBoxHTML(a) {
+  if (a.erased_at) return ''; // nobody left to write to
   const list = messageTemplates(a);
   const cur = list[0];
   return `
@@ -721,7 +722,7 @@ function renderDrawer(a, events, { keepScroll = false } = {}) {
         <h3>${a.status === 'rejected' ? 'Reddedildi' : 'İptal edildi'}</h3>
         <p style="color:var(--ink-2)">${a.status === 'cancelled' ? (a.cancelled_by === 'teacher' ? 'Öğretmen başvurusunu takip sayfasından iptal etti.' : 'Okul tarafından iptal edildi.') : 'Bu başvuru reddedildi.'}</p>
         ${a.admin_message ? `<div class="message-box" style="margin-top:12px"><small>Öğretmene not</small>${esc(a.admin_message)}</div>` : ''}
-        <div class="btn-row" style="margin-top:14px"><button class="btn btn--sm" type="button" id="do-reopen">${icon('rotate')}Yeniden değerlendir</button></div>
+        ${a.erased_at ? '' : `<div class="btn-row" style="margin-top:14px"><button class="btn btn--sm" type="button" id="do-reopen">${icon('rotate')}Yeniden değerlendir</button></div>`}
       </section>`;
   }
 
@@ -734,7 +735,9 @@ function renderDrawer(a, events, { keepScroll = false } = {}) {
       <button class="icon-btn" type="button" id="drawer-close" aria-label="Kapat">${icon('x')}</button>
     </div>
     <div class="drawer__body">
-      <section class="box">
+      ${a.erased_at ? `<section class="box">
+        <div class="who"><b>Kişisel veriler silindi</b><p>${esc(fmtDateTime(a.erased_at))} · Öğretmenin adı, iletişim bilgileri, IP adresi, notlar ve mesajlar KVKK gereği silindi. Okul, ilçe, öğrenci sayısı ve tarih rapor için tutuluyor.</p></div>
+      </section>` : `<section class="box">
         <div class="who"><b>${esc(a.teacher_name)}</b><p>${esc(a.teacher_role || 'Görevi belirtilmedi')} · ${esc(fmtPhone(a.phone))} · ${esc(a.email)}</p></div>
         <div class="contact-actions">
           <a class="btn" href="tel:${esc(a.phone)}">${icon('phone')}Ara</a>
@@ -742,7 +745,7 @@ function renderDrawer(a, events, { keepScroll = false } = {}) {
           <a class="btn" href="${esc(mailLink(a))}">${icon('mail')}E-posta</a>
           <button class="btn" type="button" id="copy-track">${icon('link')}Takip linki</button>
         </div>
-      </section>
+      </section>`}
 
       <dl class="kv">
         <div><dt>Öğrenci</dt><dd>${a.student_count}</dd></div>
@@ -801,7 +804,7 @@ function renderDrawer(a, events, { keepScroll = false } = {}) {
 
 function wireDrawer(a) {
   $('#drawer-close').addEventListener('click', closeDrawer);
-  $('#copy-track').addEventListener('click', async () => {
+  $('#copy-track')?.addEventListener('click', async () => {
     if (await copyText(trackLink(a))) toast('Takip bağlantısı kopyalandı.');
   });
 

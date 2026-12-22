@@ -8,9 +8,14 @@ import { hashPassword, todayTR, addDays, isoWeekday } from '../worker/src/lib.mj
 import m1 from '../worker/migrations/0001_init.sql';
 import m2 from '../worker/migrations/0002_ip_block.sql';
 import m3 from '../worker/migrations/0003_confirm_attendance.sql';
+import m4 from '../worker/migrations/0004_erase_personal_data.sql';
 import { API_BASE, OFFLINE_DEMO } from '../site/assets/js/common.js';
 
 const DB_KEY = 'itumtal.offline.db.v1';
+// Applied in order; PRAGMA user_version records how many ran. Databases saved before this list existed
+// have user_version 0 but already hold the first three.
+const MIGRATIONS = [m1, m2, m3, m4];
+const LEGACY_APPLIED = 3;
 
 // ---------- base64 <-> bytes ----------
 
@@ -141,18 +146,27 @@ async function seed(db) {
 
 // ---------- boot ----------
 
+/** Runs the migrations after the first `applied`; returns true when any ran. */
+function migrate(db, applied) {
+  for (let i = applied; i < MIGRATIONS.length; i++) db.exec(MIGRATIONS[i]);
+  db.exec(`PRAGMA user_version = ${MIGRATIONS.length}`);
+  return applied < MIGRATIONS.length;
+}
+
 let ready;
 function open() {
   ready ||= (async () => {
     const SQL = await window.initSqlJs({ wasmBinary: fromB64(window.__SQL_WASM_B64) });
     const saved = load();
     if (saved) {
-      try { return new SQL.Database(fromB64(saved)); } catch { /* corrupt: start over */ }
+      try {
+        const db = new SQL.Database(fromB64(saved));
+        if (migrate(db, db.exec('PRAGMA user_version')[0].values[0][0] || LEGACY_APPLIED)) save(db);
+        return db;
+      } catch { /* corrupt: start over */ }
     }
     const db = new SQL.Database();
-    db.exec(m1);
-    db.exec(m2);
-    db.exec(m3);
+    migrate(db, 0);
     await seed(db);
     save(db);
     return db;

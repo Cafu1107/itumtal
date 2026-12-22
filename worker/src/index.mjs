@@ -413,10 +413,33 @@ async function teacherCancel(env, token) {
   if (r.status === 'cancelled') return json({ ok: true });
   if (r.status === 'rejected') throw new HttpError(409, 'Bu başvuru zaten sonuçlandı.');
   if (r.status === 'approved' && r.visit_date < todayTR()) throw new HttpError(409, 'Ziyaret tarihi geçtiği için iptal edilemiyor.');
+  const now = nowISO();
   await env.DB.prepare("UPDATE applications SET status = 'cancelled', cancelled_by = 'teacher', updated_at = ?1 WHERE id = ?2")
-    .bind(nowISO(), r.id).run();
+    .bind(now, r.id).run();
   await logEvent(env, r.id, 'öğretmen', 'cancelled');
+  // KVKK aydınlatma metni: "Başvurunuzu iptal etmeniz hâlinde daha önce silinir."
+  // The IP stays until the nightly job (at most a day) so cancel-and-resubmit can't reset the per-IP limits.
+  await env.DB.batch(eraseStatements(env, r.id, now, { keepIP: true }));
   return json({ ok: true });
+}
+
+// ---------- KVKK: erasing personal data ----------
+
+const ERASED_NAME = '[silindi]';
+
+/**
+ * Statements that blank every field that identifies the teacher (name, role, phone, e-mail, IP, free-text
+ * note and the messages written to or about them). School, district, student count and dates stay: they
+ * are not personal data and the yearly report needs them.
+ */
+function eraseStatements(env, id, now, { keepIP = false } = {}) {
+  return [
+    env.DB.prepare(
+      `UPDATE applications SET teacher_name = ?1, teacher_role = '', phone = '', email = '', note = '',
+       admin_message = '', internal_note = '', erased_at = ?2${keepIP ? '' : ', ip = NULL'} WHERE id = ?3 AND erased_at IS NULL`,
+    ).bind(ERASED_NAME, now, id),
+    env.DB.prepare("UPDATE events SET detail = '' WHERE app_id = ?1").bind(id),
+  ];
 }
 
 // ---------- auth ----------
@@ -510,7 +533,7 @@ async function listApplications(env) {
     `SELECT id, code, token, ip, status, school_name, district, teacher_name, teacher_role, phone, email, student_count,
             escort_count, grade, time_pref, preferred_dates, note, visit_date, visit_time, admin_message,
             internal_note, cancelled_by, created_at, updated_at,
-            confirm_status, confirmed_at, confirmed_by, attendance, attendance_at
+            confirm_status, confirmed_at, confirmed_by, attendance, attendance_at, erased_at
      FROM applications ORDER BY created_at DESC LIMIT 5000`,
   ).all();
   return json({ applications: results.map(rowToApp), today: todayTR() });

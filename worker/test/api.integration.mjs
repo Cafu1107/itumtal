@@ -123,6 +123,18 @@ assert.equal((await call('POST', `/api/track/${token}/cancel`)).status, 200);
 assert.equal((await call('GET', `/api/track/${token}`)).data.status, 'cancelled');
 assert.equal((await call('GET', '/api/config')).data.days[d1], 120);
 
+step('KVKK: cancelling erases the teacher\'s personal data, the visit facts stay');
+r = (await call('GET', '/api/admin/applications', undefined, admin)).data.applications.find((a) => a.token === token);
+assert.equal(r.teacher_name, '[silindi]');
+assert.equal(r.phone, '');
+assert.equal(r.email, '');
+assert.equal(r.note, '');
+assert.equal(r.admin_message, '');
+assert.ok(r.erased_at, 'erased_at is set');
+assert.ok(r.school_name && r.district && r.student_count, 'school, district and count are kept');
+r = (await call('GET', `/api/admin/applications/${r.id}`, undefined, admin)).data;
+assert.ok(r.events.every((e) => e.detail === ''), 'event details are blanked');
+
 step('attendance confirmation: closed until the window, then the teacher confirms');
 r = await call('POST', '/api/applications', { ...base, phone: '0533 000 00 02', student_count: 30, preferred_dates: [d2] });
 assert.equal(r.status, 201, JSON.stringify(r.data));
