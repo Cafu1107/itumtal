@@ -476,7 +476,7 @@ function renderList() {
         : a.preferred_dates.map((d, i) => `<span>${i + 1}. <b>${shortDate(d)}</b></span>`).join('<br>');
       return `<button type="button" class="row${past ? ' is-past' : ''}${S.openId === a.id ? ' is-active' : ''}" role="listitem" data-id="${a.id}">
         <span class="col-main cell-main"><b>${esc(a.school_name)}</b><small>${esc(a.district)} · <span class="mono">${esc(a.code)}</span></small></span>
-        <span class="col-teacher"><span class="cell-sub" style="color:var(--ink);font-weight:600">${esc(a.teacher_name)}</span><span class="cell-sub">${esc(fmtPhone(a.phone))}</span></span>
+        <span class="col-teacher">${a.erased_at ? '<span class="cell-sub">Kişisel veriler silindi</span>' : `<span class="cell-sub" style="color:var(--ink);font-weight:600">${esc(a.teacher_name)}</span><span class="cell-sub">${esc(fmtPhone(a.phone))}</span>`}</span>
         <span class="col-n cell-n">${a.student_count}</span>
         <span class="col-dates cell-dates">${dates}</span>
         <span class="col-time cell-time">${esc(relTime(a.created_at))}</span>
@@ -1214,7 +1214,7 @@ function renderDayPanel(visitsBy) {
     <p class="hint">${used} / ${cap} öğrenci · ${Math.max(0, cap - used)} kişilik yer var${dayWarning(d) ? ` · ${esc(dayWarning(d))}` : ''}</p>
     <div>
       <h3 style="font-size:.8125rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:6px 0 8px">Onaylı ziyaretler</h3>
-      ${visits.length ? `<ul class="daylist">${visits.map((a) => `<li><button type="button" data-open="${a.id}"><span class="t">${esc(a.visit_time)}</span><span><b>${esc(a.school_name)}</b><small>${esc(a.teacher_name)} · ${esc(fmtPhone(a.phone))}</small></span><span class="n">${a.student_count}</span></button></li>`).join('')}</ul>` : '<p class="hint">Bu gün için onaylı ziyaret yok.</p>'}
+      ${visits.length ? `<ul class="daylist">${visits.map((a) => `<li><button type="button" data-open="${a.id}"><span class="t">${esc(a.visit_time)}</span><span><b>${esc(a.school_name)}</b><small>${esc(whoLine(a))}</small></span><span class="n">${a.student_count}</span></button></li>`).join('')}</ul>` : '<p class="hint">Bu gün için onaylı ziyaret yok.</p>'}
     </div>
     <div>
       <h3 style="font-size:.8125rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:6px 0 8px">Bu günü isteyen bekleyen başvurular</h3>
@@ -1283,6 +1283,7 @@ function renderVisits() {
       <div class="view-head__actions">
         <label class="visually-hidden" for="edu-year">Eğitim öğretim yılı</label>
         <select class="select" id="edu-year" style="min-height:40px;width:auto">${years.map((y) => `<option value="${y}" ${y === S.eduYear ? 'selected' : ''}>${eduLabel(y)}</option>`).join('')}</select>
+        <button class="btn btn--sm" type="button" id="print-day">${icon('list')}Gün listesi yazdır</button>
         <button class="btn btn--primary btn--sm" type="button" id="xlsx" title="Excel'e yalnızca &quot;Geldi&quot; olarak işaretlenen okullar yazılır.">${icon('download')}Gelen okullar · Excel (${eduLabel(S.eduYear)})</button>
       </div>
     </div>
@@ -1293,6 +1294,7 @@ function renderVisits() {
       <div class="tile-stat tile-stat--bad"><b>${noShow.length}</b><span>Gelmedi</span></div>
       <div class="tile-stat"><b>${past.filter((a) => !a.attendance).length}</b><span>İşaretlenmemiş</span></div>
     </div>
+    ${districtsHTML(list)}
     ${filled.length ? filled.map(({ y, m, rows }) => `
       <section class="month">
         <h2 class="month__title">${MONTHS[m - 1]} ${y}<span>${rows.length} ziyaret · ${sum(rows)} öğrenci</span></h2>
@@ -1301,7 +1303,7 @@ function renderVisits() {
             const isPast = a.visit_date <= S.today;
             return `<div class="vrow">
               <span class="vrow__date"><b>${shortDate(a.visit_date)}</b><small>${esc(a.visit_time)}</small></span>
-              <button type="button" class="vrow__school" data-open="${a.id}"><b>${esc(a.school_name)}</b><small>${esc(a.district)} · ${esc(a.teacher_name)} · ${esc(fmtPhone(a.phone))}</small></button>
+              <button type="button" class="vrow__school" data-open="${a.id}"><b>${esc(a.school_name)}</b><small>${esc(a.district)} · ${esc(whoLine(a))}</small></button>
               <span class="vrow__n">${a.student_count}<small> öğr.</small></span>
               <span class="vrow__confirm">${a.confirm_status === 'confirmed' ? '<span class="mini-badge mini-badge--ok">Teyitli</span>' : '<span class="mini-badge">Teyitsiz</span>'}</span>
               <span class="vrow__att">${isPast ? `
@@ -1315,6 +1317,18 @@ function renderVisits() {
       </section>`).join('') : `<div class="list"><div class="empty">${icon('calendar')}<b>${eduLabel(S.eduYear)} için onaylanmış ziyaret yok.</b>Ziyaretler onaylandıkça burada ay ay listelenir.</div></div>`}`;
 
   $('#edu-year').addEventListener('change', (e) => { S.eduYear = Number(e.target.value); renderVisits(); });
+  $('#print-day').addEventListener('click', async () => {
+    const days = [...new Set(S.apps.filter((a) => a.status === 'approved' && a.visit_date).map((a) => a.visit_date))].sort();
+    const next = days.find((d) => d >= S.today) || days.at(-1) || S.today;
+    const vals = await promptDialog({
+      title: 'Gün listesini yazdır',
+      text: 'O günün onaylı ziyaretleri saat sırasıyla, kapıdaki görevli için imza sütunlu bir A4 sayfasına dökülür.',
+      fields: [{ name: 'date', label: 'Ziyaret günü', type: 'date', value: next }],
+      ok: 'Yazdır',
+      validate: (v) => (days.includes(v.date) ? '' : 'Bu gün için onaylı ziyaret yok.'),
+    });
+    if (vals) printDay(vals.date);
+  });
   $('#xlsx').addEventListener('click', (e) => exportYear(e.currentTarget, S.eduYear));
   $$('[data-open]', $('#view')).forEach((b) => b.addEventListener('click', () => go('ziyaretler', b.dataset.open)));
   $$('[data-att-id]', $('#view')).forEach((b) => b.addEventListener('click', async () => {
@@ -1330,6 +1344,67 @@ function renderVisits() {
       toast(err.message, { type: 'bad' });
     }
   }));
+}
+
+/** "Teacher · phone" for lists, or a note once the personal data is erased. */
+function whoLine(a) {
+  return a.erased_at ? 'kişisel veriler silindi' : `${a.teacher_name} · ${fmtPhone(a.phone)}`;
+}
+
+/** Where this year's visitors come from: helps decide where to promote the school. */
+function districtsHTML(list) {
+  if (!list.length) return '';
+  const by = new Map();
+  for (const a of list) {
+    const d = by.get(a.district) || { schools: 0, students: 0 };
+    d.schools += 1;
+    d.students += a.student_count;
+    by.set(a.district, d);
+  }
+  const rows = [...by].sort((p, q) => q[1].students - p[1].students);
+  const max = rows[0][1].students;
+  return `
+    <section class="panel-card districts">
+      <div class="panel-card__head">${icon('map-pin')}<div><h2>İlçelere göre</h2><p>${rows.length} ilçeden ${list.length} onaylı ziyaret. Tanıtım çalışmasını nereye yoğunlaştıracağınızı görmek için.</p></div></div>
+      <ol class="districts__list">
+        ${rows.map(([name, d]) => `<li>
+          <span class="districts__name">${esc(name)}</span>
+          <span class="districts__bar" aria-hidden="true"><i style="width:${Math.max(4, Math.round((d.students / max) * 100))}%"></i></span>
+          <span class="districts__n">${d.schools} okul · ${d.students} öğrenci</span>
+        </li>`).join('')}
+      </ol>
+    </section>`;
+}
+
+/** A4 sheet of one day's visits for the person at the gate, printed straight from the panel. */
+function printDay(date) {
+  const rows = S.apps.filter((a) => a.status === 'approved' && a.visit_date === date)
+    .sort((p, q) => p.visit_time.localeCompare(q.visit_time));
+  let sheet = $('#print-sheet');
+  if (!sheet) {
+    sheet = document.createElement('section');
+    sheet.id = 'print-sheet';
+    sheet.className = 'print-sheet';
+    document.body.append(sheet);
+  }
+  const total = rows.reduce((n, a) => n + a.student_count, 0);
+  const escorts = rows.reduce((n, a) => n + (a.escort_count || 0), 0);
+  sheet.innerHTML = `
+    <header>
+      <h1>İTÜ MTAL · Tanıtım ziyaretleri</h1>
+      <p><b>${esc(fmtDate(date, { year: true }))}</b> · ${rows.length} okul · ${total} öğrenci · ${escorts} eşlik eden öğretmen</p>
+    </header>
+    <table>
+      <thead><tr><th>Saat</th><th>Okul</th><th>İlçe</th><th>Öğretmen</th><th>Telefon</th><th>Öğrenci</th><th>Eşlik</th><th>Teyit</th><th class="sign">Geliş</th><th class="sign">İmza</th></tr></thead>
+      <tbody>${rows.map((a) => `<tr>
+        <td>${esc(a.visit_time)}</td><td><b>${esc(a.school_name)}</b><br><small>${esc(a.code)}</small></td><td>${esc(a.district)}</td>
+        <td>${esc(a.teacher_name)}</td><td>${esc(fmtPhone(a.phone))}</td><td>${a.student_count}</td><td>${a.escort_count || '—'}</td>
+        <td>${a.confirm_status === 'confirmed' ? 'Teyitli' : '—'}</td><td></td><td></td></tr>`).join('')}</tbody>
+    </table>
+    <footer>Yazdırma: ${esc(fmtDateTime(new Date().toISOString()))} · ${esc(S.user.display_name)} · Bu sayfa kişisel veri içerir; ziyaretten sonra imha edin.</footer>`;
+  document.body.classList.add('is-printing');
+  window.addEventListener('afterprint', () => document.body.classList.remove('is-printing'), { once: true });
+  window.print();
 }
 
 let excelReady;
