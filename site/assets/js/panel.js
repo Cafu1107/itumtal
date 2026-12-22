@@ -746,6 +746,7 @@ function renderDrawer(a, events, { keepScroll = false } = {}) {
           <a class="btn" href="${esc(mailLink(a))}">${icon('mail')}E-posta</a>
           <button class="btn" type="button" id="copy-track">${icon('link')}Takip linki</button>
         </div>
+        ${a.erase_on ? `<p class="hint" style="margin-top:12px">Kişisel veriler ${esc(fmtDate(a.erase_on, { year: true }))} tarihinde otomatik silinecek (KVKK).</p>` : ''}
       </section>`}
 
       <dl class="kv">

@@ -570,14 +570,20 @@ async function listApplications(env) {
             confirm_status, confirmed_at, confirmed_by, attendance, attendance_at, erased_at
      FROM applications ORDER BY created_at DESC LIMIT 5000`,
   ).all();
-  return json({ applications: results.map(rowToApp), today: todayTR() });
+  const settings = await loadSettings(env);
+  return json({ applications: results.map((r) => withEraseDate(rowToApp(r), settings)), today: todayTR() });
 }
 
 async function getApplication(env, id) {
   const r = await env.DB.prepare('SELECT * FROM applications WHERE id = ?1').bind(id).first();
   if (!r) throw new HttpError(404, 'Başvuru bulunamadı.');
   const { results } = await env.DB.prepare('SELECT at, actor, action, detail FROM events WHERE app_id = ?1 ORDER BY id').bind(id).all();
-  return json({ application: rowToApp(r), events: results });
+  return json({ application: withEraseDate(rowToApp(r), await loadSettings(env)), events: results });
+}
+
+/** Adds erase_on: the day the nightly job will erase the personal data ('' once erased). */
+function withEraseDate(app, settings) {
+  return { ...app, erase_on: eraseDueDate(app, settings) };
 }
 
 async function updateApplication(request, env, user, id) {
