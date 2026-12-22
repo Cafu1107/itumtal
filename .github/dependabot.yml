@@ -1,0 +1,18 @@
+# Weekly dependency updates, grouped so one pull request covers each folder.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /worker
+    schedule: { interval: weekly, day: monday }
+    groups:
+      worker: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /offline
+    schedule: { interval: weekly, day: monday }
+    groups:
+      offline: { patterns: ["*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
