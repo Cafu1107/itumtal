@@ -604,6 +604,7 @@ const EVENT_TEXT = {
   created: 'Başvuru yapıldı', approved: 'Onaylandı', rescheduled: 'Tarih değiştirildi', rejected: 'Reddedildi',
   cancelled: 'İptal edildi', reopened: 'Yeniden değerlendirmeye alındı',
   confirmed: 'Katılım teyit edildi', unconfirmed: 'Teyit kaldırıldı', attendance: 'Katılım işaretlendi',
+  erased: 'Kişisel veriler silindi',
 };
 
 function meterHTML(used, add, cap) {
@@ -795,7 +796,10 @@ function renderDrawer(a, events, { keepScroll = false } = {}) {
         </div>` : '<p class="hint">Bu başvuru IP kaydı tutulmaya başlanmadan önce yapılmış.</p>'}
       </section>
 
-      <button class="btn btn--sm btn--ghost" type="button" id="do-delete" style="justify-self:start;color:var(--bad)">${icon('trash')}Başvuruyu kalıcı olarak sil</button>
+      <div class="btn-row">
+        ${a.erased_at ? '' : `<button class="btn btn--sm btn--ghost" type="button" id="do-erase">${icon('shield')}Kişisel verileri sil</button>`}
+        <button class="btn btn--sm btn--ghost" type="button" id="do-delete" style="color:var(--bad)">${icon('trash')}Başvuruyu kalıcı olarak sil</button>
+      </div>
     </div>`;
 
   if (keepScroll) $('.drawer__body', drawer).scrollTop = prevScroll;
@@ -885,6 +889,16 @@ function wireDrawer(a) {
     S.q = a.ip;
     S.view = null;
     go('basvurular');
+  });
+
+  $('#do-erase')?.addEventListener('click', async (e) => {
+    const ok = await confirmDialog({
+      title: 'Kişisel veriler silinsin mi?',
+      text: 'Öğretmenin adı, telefonu, e-postası, IP adresi, notlar ve mesajlar silinir. Okul, ilçe, öğrenci sayısı ve tarih rapor için kalır. Öğretmen silme isterse ya da başvuruyla işiniz bittiyse kullanın. Geri alınamaz.',
+      ok: 'Sil',
+      danger: true,
+    });
+    if (ok) act(a, { action: 'erase' }, e.currentTarget, 'Kişisel veriler silindi.');
   });
 
   $('#do-delete').addEventListener('click', async () => {

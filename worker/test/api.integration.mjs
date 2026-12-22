@@ -203,6 +203,19 @@ assert.equal((await call('GET', '/api/admin/applications', undefined, staff)).st
 assert.equal((await call('GET', '/api/admin/users', undefined, staff)).status, 403);
 assert.equal((await call('GET', '/api/admin/users', undefined, admin)).status, 200);
 
+step('KVKK: staff can erase personal data on request, once');
+r = await call('POST', '/api/applications', { ...base, phone: '0533 000 00 09', student_count: 12, preferred_dates: [d3] });
+assert.equal(r.status, 201, JSON.stringify(r.data));
+const eraseId = (await call('GET', '/api/admin/applications', undefined, staff)).data.applications.find((a) => a.code === r.data.code).id;
+r = await call('PATCH', `/api/admin/applications/${eraseId}`, { action: 'erase' }, staff);
+assert.equal(r.status, 200);
+assert.equal(r.data.application.phone, '');
+assert.equal(r.data.application.ip, null);
+assert.equal(r.data.application.status, 'pending', 'erasing does not change the status');
+assert.equal(r.data.events.at(-1).action, 'erased');
+assert.equal((await call('PATCH', `/api/admin/applications/${eraseId}`, { action: 'erase' }, staff)).status, 409);
+await call('DELETE', `/api/admin/applications/${eraseId}`, undefined, admin);
+
 step('CSV export keeps Turkish text');
 r = await call('GET', '/api/admin/export.csv', undefined, admin);
 assert.ok(r.data.includes('Levent Ortaokulu') && r.data.includes('Beşiktaş'));

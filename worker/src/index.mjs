@@ -7,7 +7,7 @@
 // Panel:   POST /api/auth/login | /api/auth/logout | /api/auth/password, GET /api/auth/me
 //          GET  /api/admin/applications          all applications
 //          GET  /api/admin/applications/:id      one application + its history
-//          PATCH /api/admin/applications/:id     approve / reject / cancel / reopen / notes
+//          PATCH /api/admin/applications/:id     approve / reject / cancel / reopen / notes / erase
 //          DELETE /api/admin/applications/:id
 //          GET  /api/admin/export.csv
 //          GET|PUT /api/admin/settings, POST|DELETE /api/admin/closed-days
@@ -620,7 +620,13 @@ async function updateApplication(request, env, user, id) {
     await env.DB.prepare('UPDATE applications SET attendance = ?1, attendance_at = ?2, updated_at = ?2 WHERE id = ?3')
       .bind(v, v ? now : null, id).run();
     await logEvent(env, id, actor, 'attendance', v === 'came' ? 'Geldi' : v === 'no_show' ? 'Gelmedi' : 'Temizlendi');
+  } else if (action === 'erase') {
+    // KVKK m.11 request ("silinmesini istemeniz hâlinde"), or simply no longer needed.
+    if (r.erased_at) throw new HttpError(409, 'Bu başvurunun kişisel verileri zaten silindi.');
+    await env.DB.batch(eraseStatements(env, id, now));
+    await logEvent(env, id, actor, 'erased');
   } else if (action === 'notes') {
+    if (r.erased_at) throw new HttpError(409, 'Kişisel verileri silinmiş başvuruya not yazılamaz.');
     const sets = [];
     const vals = [];
     if ('internal_note' in body) { sets.push(`internal_note = ?${vals.length + 1}`); vals.push(clean(body.internal_note, 2000, true)); }
