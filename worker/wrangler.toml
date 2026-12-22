@@ -35,6 +35,10 @@ name = "LIMIT_ADMIN"
 namespace_id = "2004"
 simple = { limit = 300, period = 60 }
 
+# KVKK: nightly erasure of personal data past its retention period (01:00 UTC = 04:00 in Istanbul).
+[triggers]
+crons = ["0 1 * * *"]
+
 # Workers Logs: application attempts are logged with IP and outcome.
 [observability]
 enabled = true

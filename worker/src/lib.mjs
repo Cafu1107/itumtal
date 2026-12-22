@@ -327,6 +327,32 @@ export function validatePassword(pw) {
   return '';
 }
 
+// ---------- KVKK: how long personal data is kept ----------
+
+/** Days the teacher's details stay after the visit (or after a refusal / cancellation, or after the last wished date). */
+export const RETENTION_DAYS = 30;
+
+/**
+ * The day (YYYY-MM-DD, Istanbul) from which an application's personal data is erased by the nightly job,
+ * or '' when it is already erased. Never later than the day after the season ends.
+ */
+export function eraseDueDate(app, settings = DEFAULT_SETTINGS) {
+  if (app.erased_at) return '';
+  let base;
+  if (app.status === 'approved' && app.visit_date) base = app.visit_date;
+  else if (app.status === 'rejected' || app.status === 'cancelled') base = todayTR(Date.parse(app.updated_at));
+  else {
+    const wished = (Array.isArray(app.preferred_dates) ? app.preferred_dates : []).filter(isISODate).sort();
+    base = wished.at(-1) || todayTR(Date.parse(app.created_at));
+  }
+  let due = addDays(base, RETENTION_DAYS);
+  if (settings.season_end && isISODate(settings.season_end)) {
+    const afterSeason = addDays(settings.season_end, 1);
+    if (afterSeason < due) due = afterSeason;
+  }
+  return due;
+}
+
 // ---------- Turnstile ----------
 
 /**

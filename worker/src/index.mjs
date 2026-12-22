@@ -17,7 +17,7 @@ import {
   STATUSES, DISTRICTS, GRADES, TIME_PREFS, ROLES_TEACHER,
   todayTR, isISODate, addDays, isTime, parseSettings, validateSettings, dayBlock, remainingFor,
   validateApplication, clean, randomCode, randomToken, sha256, hashPassword, verifyPassword,
-  validatePassword, toCSV, checkTurnstile, settingsComboErrors, daysBetween,
+  validatePassword, toCSV, checkTurnstile, settingsComboErrors, daysBetween, eraseDueDate,
 } from './lib.mjs';
 
 const SESSION_HOURS = 12;
@@ -62,6 +62,11 @@ export default {
     h.set('Referrer-Policy', 'no-referrer');
     if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
     return new Response(res.body, { status: res.status, headers: h });
+  },
+
+  // Cron Trigger (wrangler.toml): every night, erase personal data whose retention period is over.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runRetention(env, event.scheduledTime));
   },
 };
 
@@ -440,6 +445,35 @@ function eraseStatements(env, id, now, { keepIP = false } = {}) {
     ).bind(ERASED_NAME, now, id),
     env.DB.prepare("UPDATE events SET detail = '' WHERE app_id = ?1").bind(id),
   ];
+}
+
+/**
+ * Nightly KVKK clean-up: erases the personal data of every application past its eraseDueDate()
+ * (30 days after the visit / decision / last wished date, at the latest when the season ends),
+ * and drops the IPs that were kept for a day after a teacher's own cancellation.
+ */
+export async function runRetention(env, now = Date.now()) {
+  const settings = await loadSettings(env);
+  const today = todayTR(now);
+  const { results } = await env.DB.prepare(
+    'SELECT id, status, visit_date, preferred_dates, created_at, updated_at, erased_at FROM applications WHERE erased_at IS NULL',
+  ).all();
+  const due = results.map(rowToApp).filter((a) => {
+    const d = eraseDueDate(a, settings);
+    return d && d <= today;
+  });
+  const stamp = new Date(now).toISOString();
+  for (let i = 0; i < due.length; i += 25) {
+    await env.DB.batch(due.slice(i, i + 25).flatMap((a) => [
+      ...eraseStatements(env, a.id, stamp),
+      env.DB.prepare('INSERT INTO events (app_id, at, actor, action, detail) VALUES (?1, ?2, ?3, ?4, ?5)')
+        .bind(a.id, stamp, 'sistem', 'erased', 'Saklama süresi doldu'),
+    ]));
+  }
+  const ips = await env.DB.prepare('UPDATE applications SET ip = NULL WHERE erased_at IS NOT NULL AND ip IS NOT NULL AND erased_at < ?1')
+    .bind(new Date(now - 86400000).toISOString()).run();
+  console.log(JSON.stringify({ evt: 'retention', erased: due.length, ips_dropped: ips.meta?.changes ?? 0 }));
+  return { erased: due.length };
 }
 
 // ---------- auth ----------

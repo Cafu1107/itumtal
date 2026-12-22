@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS, todayTR, isISODate, addDays, isoWeekday, isTime, parseSettings, validateSettings,
   dayBlock, remainingFor, normalizePhone, isEmail, clean, validateApplication, randomCode, randomToken,
   hashPassword, verifyPassword, validatePassword, toCSV, checkTurnstile, isVisitDay, mondayOf, settingsComboErrors,
+  eraseDueDate, RETENTION_DAYS,
 } from '../src/lib.mjs';
 
 const S = structuredClone(DEFAULT_SETTINGS);
@@ -184,4 +185,26 @@ test('rhythm settings validate', () => {
   assert.ok(settingsComboErrors({ ...base, start_date: '' }).start_date);
   assert.ok(settingsComboErrors({ ...base, start_date: '2026-12-02' }).start_date);
   assert.deepEqual(settingsComboErrors({ ...base, start_date: '2026-12-01' }), {});
+});
+
+test('eraseDueDate: 30 days after the visit, the decision or the last wished date', () => {
+  assert.equal(RETENTION_DAYS, 30);
+  const approved = { status: 'approved', visit_date: '2026-12-01', updated_at: '2026-11-20T10:00:00Z', created_at: '2026-11-10T10:00:00Z' };
+  assert.equal(eraseDueDate(approved, S), '2026-12-31');
+  // a refusal at 23:30 UTC is already the next day in Istanbul
+  const rejected = { status: 'rejected', updated_at: '2026-11-04T23:30:00Z', created_at: '2026-11-01T10:00:00Z' };
+  assert.equal(eraseDueDate(rejected, S), '2026-12-05');
+  const cancelled = { status: 'cancelled', updated_at: '2026-11-04T09:00:00Z' };
+  assert.equal(eraseDueDate(cancelled, S), '2026-12-04');
+  const pending = { status: 'pending', preferred_dates: ['2027-01-12', '2026-12-15', 'nonsense'], created_at: '2026-11-01T10:00:00Z' };
+  assert.equal(eraseDueDate(pending, S), '2027-02-11');
+  const noDates = { status: 'pending', preferred_dates: [], created_at: '2026-11-01T10:00:00Z' };
+  assert.equal(eraseDueDate(noDates, S), '2026-12-01');
+});
+
+test('eraseDueDate: never after the season ends, nothing once erased', () => {
+  const s = { ...S, season_end: '2027-06-12' };
+  assert.equal(eraseDueDate({ status: 'approved', visit_date: '2027-06-01' }, s), '2027-06-13');
+  assert.equal(eraseDueDate({ status: 'approved', visit_date: '2027-03-01' }, s), '2027-03-31');
+  assert.equal(eraseDueDate({ status: 'approved', visit_date: '2027-03-01', erased_at: '2027-03-02T00:00:00Z' }, s), '');
 });
