@@ -216,6 +216,20 @@ assert.equal(r.data.events.at(-1).action, 'erased');
 assert.equal((await call('PATCH', `/api/admin/applications/${eraseId}`, { action: 'erase' }, staff)).status, 409);
 await call('DELETE', `/api/admin/applications/${eraseId}`, undefined, admin);
 
+step('a new account must choose its own password before anything else');
+await call('POST', '/api/admin/users', { username: 'gecici.test', display_name: 'Geçici Test', role: 'staff', password: 'Gecici-sifre-42' }, admin);
+const tmp = (await call('POST', '/api/auth/login', { username: 'gecici.test', password: 'Gecici-sifre-42', turnstile: TS })).data;
+assert.equal(tmp.user.must_change_password, true);
+r = await call('GET', '/api/admin/applications', undefined, tmp.token);
+assert.equal(r.status, 403);
+assert.equal(r.data.code, 'must_change_password');
+assert.equal((await call('POST', '/api/auth/password', { current: 'Gecici-sifre-42', next: '12345678' }, tmp.token)).status, 422);
+assert.equal((await call('POST', '/api/auth/password', { current: 'Gecici-sifre-42', next: 'Gecici-sifre-42' }, tmp.token)).status, 422);
+assert.equal((await call('POST', '/api/auth/password', { current: 'Gecici-sifre-42', next: 'Kendi-sifrem-olsun-7' }, tmp.token)).status, 200);
+assert.equal((await call('GET', '/api/admin/applications', undefined, tmp.token)).status, 200);
+const tmpId = (await call('GET', '/api/admin/users', undefined, admin)).data.users.find((u) => u.username === 'gecici.test').id;
+await call('DELETE', `/api/admin/users/${tmpId}`, undefined, admin);
+
 step('CSV export keeps Turkish text');
 r = await call('GET', '/api/admin/export.csv', undefined, admin);
 assert.ok(r.data.includes('Levent Ortaokulu') && r.data.includes('Beşiktaş'));

@@ -9,12 +9,13 @@ import m1 from '../worker/migrations/0001_init.sql';
 import m2 from '../worker/migrations/0002_ip_block.sql';
 import m3 from '../worker/migrations/0003_confirm_attendance.sql';
 import m4 from '../worker/migrations/0004_erase_personal_data.sql';
+import m5 from '../worker/migrations/0005_must_change_password.sql';
 import { API_BASE, OFFLINE_DEMO } from '../site/assets/js/common.js';
 
 const DB_KEY = 'itumtal.offline.db.v1';
 // Applied in order; PRAGMA user_version records how many ran. Databases saved before this list existed
 // have user_version 0 but already hold the first three.
-const MIGRATIONS = [m1, m2, m3, m4];
+const MIGRATIONS = [m1, m2, m3, m4, m5];
 const LEGACY_APPLIED = 3;
 
 // ---------- base64 <-> bytes ----------
@@ -149,6 +150,8 @@ async function seed(db) {
 /** Runs the migrations after the first `applied`; returns true when any ran. */
 function migrate(db, applied) {
   for (let i = applied; i < MIGRATIONS.length; i++) db.exec(MIGRATIONS[i]);
+  // Demo accounts keep their printed password: no forced change in the offline demo.
+  if (applied < MIGRATIONS.length) db.exec('UPDATE users SET must_change_password = 0');
   db.exec(`PRAGMA user_version = ${MIGRATIONS.length}`);
   return applied < MIGRATIONS.length;
 }

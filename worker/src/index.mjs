@@ -110,6 +110,10 @@ async function route(request, env, ctx) {
 
   const user = await requireUser(request, env);
   await limit(env.LIMIT_ADMIN, request, 'admin', 300);
+  // An account on its first (or a reset) password can do nothing but choose its own.
+  if (user.must_change_password && !['/api/auth/me', '/api/auth/logout', '/api/auth/password'].includes(p)) {
+    throw new HttpError(403, 'Devam etmeden önce şifrenizi değiştirin.', { code: 'must_change_password' });
+  }
 
   if (p === '/api/auth/me' && m === 'GET') return json({ user: publicUser(user) });
   if (p === '/api/auth/logout' && m === 'POST') return logout(request, env);
@@ -479,7 +483,7 @@ export async function runRetention(env, now = Date.now()) {
 // ---------- auth ----------
 
 function publicUser(u) {
-  return { id: u.id, username: u.username, display_name: u.display_name, role: u.role };
+  return { id: u.id, username: u.username, display_name: u.display_name, role: u.role, must_change_password: !!u.must_change_password };
 }
 
 async function login(request, env) {
@@ -549,11 +553,11 @@ async function changeOwnPassword(request, env, user) {
   if (!(await verifyPassword(String(body.current || ''), user.pass_hash))) {
     throw new HttpError(400, 'Mevcut şifre hatalı.', { fields: { current: 'Mevcut şifre hatalı.' } });
   }
-  const err = validatePassword(body.next);
+  const err = body.next === body.current ? 'Yeni şifre eskisinden farklı olmalı.' : validatePassword(body.next, user.username);
   if (err) throw new HttpError(422, err, { fields: { next: err } });
   const keep = await sha256(bearer(request));
   await env.DB.batch([
-    env.DB.prepare('UPDATE users SET pass_hash = ?1 WHERE id = ?2').bind(await hashPassword(body.next), user.id),
+    env.DB.prepare('UPDATE users SET pass_hash = ?1, must_change_password = 0 WHERE id = ?2').bind(await hashPassword(body.next), user.id),
     // sign out every other device
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1 AND token_hash != ?2').bind(user.id, keep),
   ]);
@@ -832,11 +836,12 @@ async function createUser(request, env) {
   const fields = {};
   if (!validUsername(username)) fields.username = 'Küçük harf, rakam, nokta veya tire kullanın (3-32 karakter, Türkçe karakter olmadan).';
   if (display.length < 2) fields.display_name = 'Görünen adı yazın.';
-  const pwErr = validatePassword(body.password);
+  const pwErr = validatePassword(body.password, username);
   if (pwErr) fields.password = pwErr;
   if (Object.keys(fields).length) throw new HttpError(422, 'Lütfen işaretli alanları kontrol edin.', { fields });
   try {
-    await env.DB.prepare('INSERT INTO users (username, display_name, role, pass_hash, created_at) VALUES (?1, ?2, ?3, ?4, ?5)')
+    // The new person picks their own password at first login.
+    await env.DB.prepare('INSERT INTO users (username, display_name, role, pass_hash, created_at, must_change_password) VALUES (?1, ?2, ?3, ?4, ?5, 1)')
       .bind(username, display, role, await hashPassword(body.password), nowISO()).run();
   } catch (err) {
     if (String(err).includes('UNIQUE')) throw new HttpError(409, 'Bu kullanıcı adı zaten var.', { fields: { username: 'Bu kullanıcı adı zaten var.' } });
@@ -851,9 +856,11 @@ async function updateUser(request, env, me, id) {
   if (!target) throw new HttpError(404, 'Kullanıcı bulunamadı.');
   const stmts = [];
   if ('password' in body) {
-    const err = validatePassword(body.password);
+    const err = validatePassword(body.password, target.username);
     if (err) throw new HttpError(422, err, { fields: { password: err } });
-    stmts.push(env.DB.prepare('UPDATE users SET pass_hash = ?1, failed = 0, locked_until = NULL WHERE id = ?2').bind(await hashPassword(body.password), id));
+    // A password set by someone else is temporary: its owner changes it at the next login.
+    stmts.push(env.DB.prepare('UPDATE users SET pass_hash = ?1, failed = 0, locked_until = NULL, must_change_password = ?3 WHERE id = ?2')
+      .bind(await hashPassword(body.password), id, id === me.id ? 0 : 1));
     if (id !== me.id) stmts.push(env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(id));
   }
   if ('display_name' in body) {

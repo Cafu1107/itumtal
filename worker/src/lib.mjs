@@ -321,9 +321,24 @@ export function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
-export function validatePassword(pw) {
+// Passwords people actually pick for a school panel; rejected even when long enough.
+const COMMON_PASSWORDS = new Set([
+  '12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', '12341234', '123123123',
+  'password', 'password1', 'parola123', 'parola1234', 'sifre123', 'şifre123', 'sifre1234', 'şifre1234',
+  'qwerty123', 'qwertyui', 'asdfghjk', 'admin123', 'admin1234', 'yonetici', 'yönetici',
+  'itumtal1', 'itumtal123', 'itumtal2026', 'itumtal2027', 'tanitim2026', 'tanıtım2026', 'rehberlik',
+  'rehberlik1', 'istanbul', 'istanbul34', 'galatasaray', 'fenerbahce', 'besiktas', 'trabzonspor',
+]);
+
+/** '' when acceptable, otherwise the reason in Turkish. `username` (optional) may not be part of it. */
+export function validatePassword(pw, username = '') {
   if (typeof pw !== 'string' || pw.length < 8) return 'Şifre en az 8 karakter olmalı.';
   if (pw.length > 128) return 'Şifre çok uzun.';
+  // Both foldings: in Turkish "I" lowers to "ı", so "ITUMTAL2026" would slip past a tr-only check.
+  const low = pw.toLocaleLowerCase('tr');
+  if (COMMON_PASSWORDS.has(low) || COMMON_PASSWORDS.has(pw.toLowerCase())) return 'Bu şifre çok yaygın ve kolay tahmin edilir. Başka bir şifre seçin.';
+  if (/^(.)\1+$/.test(pw)) return 'Şifre tek bir karakterin tekrarı olamaz.';
+  if (username && username.length >= 3 && low.includes(username.toLocaleLowerCase('tr'))) return 'Şifre kullanıcı adını içermemeli.';
   return '';
 }
 

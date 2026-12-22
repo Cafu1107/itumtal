@@ -208,3 +208,12 @@ test('eraseDueDate: never after the season ends, nothing once erased', () => {
   assert.equal(eraseDueDate({ status: 'approved', visit_date: '2027-03-01' }, s), '2027-03-31');
   assert.equal(eraseDueDate({ status: 'approved', visit_date: '2027-03-01', erased_at: '2027-03-02T00:00:00Z' }, s), '');
 });
+
+test('validatePassword rejects common and username-based passwords', () => {
+  assert.equal(validatePassword('kısa'), 'Şifre en az 8 karakter olmalı.');
+  assert.match(validatePassword('12345678'), /yaygın/);
+  assert.match(validatePassword('ITUMTAL2026'), /yaygın/, 'capital I folds to dotless ı in Turkish');
+  assert.match(validatePassword('aaaaaaaaaa'), /tekrarı/);
+  assert.match(validatePassword('gulnihal1990', 'gulnihal'), /kullanıcı adını/);
+  assert.equal(validatePassword('Kapadokya-balon-7', 'gulnihal'), '');
+});

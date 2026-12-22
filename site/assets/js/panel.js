@@ -53,7 +53,7 @@ async function boot() {
   try {
     const { user } = await api('/api/auth/me', { token: S.token });
     S.user = user;
-    start();
+    enter();
   } catch (err) {
     if (err.status === 401) endSession();
     else renderLogin(err.message);
@@ -123,13 +123,79 @@ function renderLogin(message = '') {
       S.user = res.user;
       writeToken(res.token);
       human.remove();
-      start();
+      enter();
     } catch (err) {
       setLoading(btn, false);
       errBox.hidden = false;
       errBox.querySelector('span').textContent = err.message;
       human.reset();
       form.password.select();
+    }
+  });
+}
+
+// ---------- first login: choose your own password ----------
+
+function enter() {
+  if (S.user.must_change_password) renderForcedPassword();
+  else start();
+}
+
+function renderForcedPassword() {
+  document.title = 'Şifrenizi değiştirin · Rehberlik Paneli · İTÜ MTAL';
+  app.innerHTML = `
+    <div class="login">
+      <div class="login__art" aria-hidden="true">
+        <img src="${asset('assets/img/avlu-1200.webp')}" alt="">
+        <div class="login__quote"><b>Tanıtım ziyaretleri paneli</b><span>İTÜ Mesleki ve Teknik Anadolu Lisesi · Rehberlik servisi</span></div>
+      </div>
+      <div class="login__side">
+        <div class="login__card">
+          <img src="${asset('assets/img/logo.webp')}" alt="İTÜ MTAL logosu">
+          <h1>Kendi şifrenizi belirleyin</h1>
+          <p>Merhaba ${esc(S.user.display_name)}. Bu hesap size verilen geçici şifreyle açıldı. Devam etmeden önce yalnızca sizin bildiğiniz bir şifre seçin.</p>
+          <form id="first-pw" novalidate>
+            <div class="callout callout--bad" id="first-pw-error" role="alert" hidden>${icon('alert')}<span></span></div>
+            <div class="field">
+              <label class="label" for="fp-current">Şu anki şifre</label>
+              <input class="input" id="fp-current" name="current" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+              <label class="label" for="fp-next">Yeni şifre</label>
+              <input class="input" id="fp-next" name="next" type="password" autocomplete="new-password" minlength="8" required aria-describedby="fp-hint">
+              <p class="hint" id="fp-hint">En az 8 karakter. Kullanıcı adınızı ya da 12345678 gibi yaygın şifreleri kullanmayın; birkaç kelimeyi birleştirmek iyi bir yoldur.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="fp-again">Yeni şifre (tekrar)</label>
+              <input class="input" id="fp-again" name="again" type="password" autocomplete="new-password" required>
+            </div>
+            <button class="btn btn--primary btn--lg btn--block" type="submit">Şifreyi kaydet ve devam et</button>
+          </form>
+          <p class="login__foot"><button class="btn btn--sm btn--ghost" type="button" id="fp-logout">Çıkış yap</button></p>
+        </div>
+      </div>
+    </div>`;
+  const form = $('#first-pw');
+  const errBox = $('#first-pw-error');
+  const fail = (msg) => { errBox.hidden = false; errBox.querySelector('span').textContent = msg; };
+  $('#fp-current').focus();
+  $('#fp-logout').addEventListener('click', async () => {
+    try { await api('/api/auth/logout', { method: 'POST', token: S.token }); } catch { /* signing out anyway */ }
+    endSession();
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (form.next.value !== form.again.value) return fail('Yeni şifreler birbirini tutmuyor.');
+    const btn = form.querySelector('[type="submit"]');
+    setLoading(btn, true);
+    try {
+      await authed('/api/auth/password', { method: 'POST', body: { current: form.current.value, next: form.next.value } });
+      S.user = { ...S.user, must_change_password: false };
+      toast('Şifreniz kaydedildi.');
+      start();
+    } catch (err) {
+      setLoading(btn, false);
+      fail(err.data?.fields?.next || err.data?.fields?.current || err.message);
     }
   });
 }

@@ -13,7 +13,7 @@ if (!username || !displayName || !['admin', 'staff'].includes(role) || !password
   console.error('Kullanım: node scripts/seed-user.mjs <kullanıcı> "<Görünen Ad>" <admin|staff> <şifre> [--remote]');
   process.exit(1);
 }
-const err = validatePassword(password);
+const err = validatePassword(password, username);
 if (err) { console.error(err); process.exit(1); }
 
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
