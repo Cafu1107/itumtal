@@ -50,7 +50,7 @@ Bu projedeki önemli değişiklikler. Biçim [Keep a Changelog](https://keepacha
 - Tanıtım sitesi, ziyaret başvuru formu, başvuru takibi ve rehberlik paneli.
 - Cloudflare Worker + D1 API, IP sınırları ve engelleme, Turnstile desteği.
 
-[Yayımlanmamış]: https://github.com/Cafu1107/itumtal/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/Cafu1107/itumtal/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/Cafu1107/itumtal/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/Cafu1107/itumtal/releases/tag/v1.0.0
+[Yayımlanmamış]: https://github.com/cankaragoz11/itumtal/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/cankaragoz11/itumtal/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/cankaragoz11/itumtal/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/cankaragoz11/itumtal/releases/tag/v1.0.0

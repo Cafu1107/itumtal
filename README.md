@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://cafu1107.github.io/itumtal/"><img src="https://img.shields.io/badge/Siteyi_aç-cafu1107.github.io%2Fitumtal-f4a300?style=for-the-badge&labelColor=152340" alt="Siteyi aç"></a>
-  <a href="https://cafu1107.github.io/itumtal/basvuru.html"><img src="https://img.shields.io/badge/Ziyaret_başvurusu-152340?style=for-the-badge" alt="Ziyaret başvurusu"></a>
-  <a href="https://github.com/Cafu1107/itumtal/releases/latest/download/ITU-MTAL-Tanitim.zip"><img src="https://img.shields.io/badge/İnternetsiz_sürümü_indir-.zip-9a3a24?style=for-the-badge&labelColor=152340" alt="İnternetsiz tanıtım sürümünü indir"></a>
+  <a href="https://cankaragoz11.github.io/itumtal/"><img src="https://img.shields.io/badge/Siteyi_aç-cankaragoz11.github.io%2Fitumtal-f4a300?style=for-the-badge&labelColor=152340" alt="Siteyi aç"></a>
+  <a href="https://cankaragoz11.github.io/itumtal/basvuru.html"><img src="https://img.shields.io/badge/Ziyaret_başvurusu-152340?style=for-the-badge" alt="Ziyaret başvurusu"></a>
+  <a href="https://github.com/cankaragoz11/itumtal/releases/latest/download/ITU-MTAL-Tanitim.zip"><img src="https://img.shields.io/badge/İnternetsiz_sürümü_indir-.zip-9a3a24?style=for-the-badge&labelColor=152340" alt="İnternetsiz tanıtım sürümünü indir"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Cafu1107/itumtal/actions/workflows/pages.yml"><img src="https://github.com/Cafu1107/itumtal/actions/workflows/pages.yml/badge.svg" alt="Test ve yayın durumu"></a>
-  <a href="https://github.com/Cafu1107/itumtal/releases/latest"><img src="https://img.shields.io/github/v/release/Cafu1107/itumtal?label=s%C3%BCr%C3%BCm&color=9a3a24" alt="Son sürüm"></a>
+  <a href="https://github.com/cankaragoz11/itumtal/actions/workflows/pages.yml"><img src="https://github.com/cankaragoz11/itumtal/actions/workflows/pages.yml/badge.svg" alt="Test ve yayın durumu"></a>
+  <a href="https://github.com/cankaragoz11/itumtal/releases/latest"><img src="https://img.shields.io/github/v/release/cankaragoz11/itumtal?label=s%C3%BCr%C3%BCm&color=9a3a24" alt="Son sürüm"></a>
   <img src="https://img.shields.io/badge/Cloudflare-Workers_%2B_D1-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers ve D1">
   <img src="https://img.shields.io/badge/HTML_%2F_CSS_%2F_JS-çerçevesiz-152340" alt="Çerçevesiz HTML, CSS ve JavaScript">
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-GPL--3.0-152340" alt="Lisans: GPL-3.0"></a>
@@ -57,7 +57,7 @@
 
 <br>
 
-Panel adresi: **https://cafu1107.github.io/itumtal/panel/**
+Panel adresi: **https://cankaragoz11.github.io/itumtal/panel/**
 
 | Ne yapmak istiyorum? | Nerede? |
 | --- | --- |
@@ -79,7 +79,7 @@ Panel adresi: **https://cafu1107.github.io/itumtal/panel/**
 
 Okul ağlarında `github.io` adresleri kapalı olabilir. Siteyi ve paneli göstermek için internet gerektirmeyen bir sürüm var:
 
-1. **[ITU-MTAL-Tanitim.zip](https://github.com/Cafu1107/itumtal/releases/latest/download/ITU-MTAL-Tanitim.zip)** dosyasını indirip masaüstüne ya da bir USB belleğe çıkarın.
+1. **[ITU-MTAL-Tanitim.zip](https://github.com/cankaragoz11/itumtal/releases/latest/download/ITU-MTAL-Tanitim.zip)** dosyasını indirip masaüstüne ya da bir USB belleğe çıkarın.
 2. `1-Tanitim-sitesini-ac.html` ya da `2-Rehberlik-panelini-ac.html` dosyasına çift tıklayın (Chrome veya Edge).
 3. Panel girişi: kullanıcı adı **gulnihal**, şifre **tanitim2026**.
 
@@ -113,7 +113,7 @@ Yönetici hesabıyla giriş yapan biri *Ayarlar → Hesaplar* bölümünden yeni
 
 ## Güvenlik ve kişisel veriler
 
-- Telefon ve e-posta gibi bilgiler yalnızca ziyaretin planlanması için toplanır; aydınlatma metni [sitede](https://cafu1107.github.io/itumtal/kvkk.html).
+- Telefon ve e-posta gibi bilgiler yalnızca ziyaretin planlanması için toplanır; aydınlatma metni [sitede](https://cankaragoz11.github.io/itumtal/kvkk.html).
 - Panel şifreleri PBKDF2 ile saklanır; oturumlar 12 saat sürer, art arda 5 hatalı girişte hesap 15 dakika kilitlenir.
 - Sahte başvurulara karşı: IP başına sınır (10 dakikada 3, günde 8), site geneli sigorta, bot tuzağı, panelden IP engelleme; Cloudflare Turnstile desteği hazır.
 - Her sayfada içerik güvenlik politikası (CSP) vardır; e-posta adresleri, e-posta bağlantısına ek alıcı sokulamayacak şekilde doğrulanır.

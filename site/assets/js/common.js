@@ -8,7 +8,7 @@ export const API_BASE = OFFLINE ? 'https://offline.itumtal.invalid'
 // Cloudflare Turnstile site key (public). Locally: Cloudflare's always-pass test key. Empty = no check.
 export const TURNSTILE_SITEKEY = OFFLINE ? '' : LOCAL ? '1x00000000000000000000AA' : '';
 /** The public address, used in ready-made messages (also in the offline demo). */
-export const PUBLIC_SITE = 'https://cafu1107.github.io/itumtal/';
+export const PUBLIC_SITE = 'https://cankaragoz11.github.io/itumtal/';
 /** Accounts of the offline demo (data lives only in that browser). */
 export const OFFLINE_DEMO = { user: 'gulnihal', admin: 'admin', password: 'tanitim2026' };
 

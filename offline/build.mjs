@@ -160,8 +160,8 @@ Bilmeniz gerekenler\r
 - Google Chrome veya Microsoft Edge ile açın.\r
 - Haritadaki rota düğmeleri ve WhatsApp/e-posta düğmeleri internet ister.\r
 \r
-Gerçek site: https://cafu1107.github.io/itumtal/\r
-Kaynak kod:  https://github.com/Cafu1107/itumtal (GPL-3.0)\r
+Gerçek site: https://cankaragoz11.github.io/itumtal/\r
+Kaynak kod:  https://github.com/cankaragoz11/itumtal (GPL-3.0)\r
 `);
 
 // ---------- 6. zip (PowerShell on Windows, zip elsewhere; same layout: the folder at the top) ----------
