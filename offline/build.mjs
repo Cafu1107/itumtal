@@ -164,11 +164,13 @@ Gerçek site: https://cafu1107.github.io/itumtal/\r
 Kaynak kod:  https://github.com/Cafu1107/itumtal (GPL-3.0)\r
 `);
 
-// ---------- 6. zip (Windows) ----------
+// ---------- 6. zip (PowerShell on Windows, zip elsewhere; same layout: the folder at the top) ----------
 
 const zip = join(HERE, 'dist', `${NAME}.zip`);
 rmSync(zip, { force: true });
 if (process.platform === 'win32') {
   execFileSync('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${OUT}' -DestinationPath '${zip}' -Force`], { stdio: 'inherit' });
+} else {
+  execFileSync('zip', ['-qr', zip, NAME], { cwd: join(HERE, 'dist'), stdio: 'inherit' });
 }
 console.log(`Hazır: ${OUT}${existsSync(zip) ? `\n       ${zip}` : ''}`);
