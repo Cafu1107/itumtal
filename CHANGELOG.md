@@ -4,6 +4,8 @@ Bu projedeki önemli değişiklikler. Biçim [Keep a Changelog](https://keepacha
 
 ## [Yayımlanmamış]
 
+## [1.2.0] - 2026-12-23
+
 ### KVKK
 - Öğretmen başvurusunu takip sayfasından iptal edince adı, görevi, telefonu, e-postası, notu ve mesajlar hemen silinir. Okul, ilçe, öğrenci sayısı ve tarih yıllık rapor için kalır.
 - Panelde "Kişisel verileri sil" düğmesi: öğretmen silme isterse ya da başvuruyla iş bittiyse.
@@ -48,6 +50,7 @@ Bu projedeki önemli değişiklikler. Biçim [Keep a Changelog](https://keepacha
 - Tanıtım sitesi, ziyaret başvuru formu, başvuru takibi ve rehberlik paneli.
 - Cloudflare Worker + D1 API, IP sınırları ve engelleme, Turnstile desteği.
 
-[Yayımlanmamış]: https://github.com/Cafu1107/itumtal/compare/v1.1.0...HEAD
+[Yayımlanmamış]: https://github.com/Cafu1107/itumtal/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Cafu1107/itumtal/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Cafu1107/itumtal/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Cafu1107/itumtal/releases/tag/v1.0.0
